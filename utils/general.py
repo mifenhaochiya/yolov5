@@ -277,7 +277,7 @@ def non_max_suppression(prediction, conf_thres=0.1, iou_thres=0.6, classes=None,
     merge = False  # use merge-NMS
 
     t = time.time()
-    output = [torch.zeros(0, 6)] * prediction.shape[0]
+    output = [torch.zeros(0, 6, device=prediction.device)] * prediction.shape[0]
     for xi, x in enumerate(prediction):  # image index, image inference
         # Apply constraints
         # x[((x[..., 2:4] < min_wh) | (x[..., 2:4] > max_wh)).any(1), 4] = 0  # width-height
@@ -311,8 +311,9 @@ def non_max_suppression(prediction, conf_thres=0.1, iou_thres=0.6, classes=None,
             x = torch.cat((box, conf, j.float()), 1)[conf.view(-1) > conf_thres]
 
         # Filter by class
-        if classes:
-            x = x[(x[:, 5:6] == torch.tensor(classes, device=x.device)).any(1)]
+        if classes is not None:
+            classes = torch.tensor(classes, device=x.device)
+            x = x[(x[:, 5:6] == classes).any(1)]
 
         # Apply finite constraint
         # if not torch.isfinite(x).all():
